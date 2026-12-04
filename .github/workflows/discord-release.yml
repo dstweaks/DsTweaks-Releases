@@ -11,10 +11,6 @@ on:
       notes:
         description: Release notes
         required: false
-      download_url:
-        description: Official download URL
-        required: false
-        default: https://ds-tweaks.mysellauth.com/
 
 jobs:
   notify:
@@ -25,7 +21,6 @@ jobs:
           WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
           RELEASE_NAME: ${{ github.event.release.name || format('D''S TWEAKS v{0}', inputs.version) }}
           RELEASE_BODY: ${{ github.event.release.body || inputs.notes }}
-          DOWNLOAD_URL: ${{ inputs.download_url || 'https://ds-tweaks.mysellauth.com/' }}
         run: |
           if [ -z "$WEBHOOK" ]; then
             echo "DISCORD_WEBHOOK_URL secret is not set."
@@ -36,6 +31,5 @@ jobs:
           jq -n \
             --arg name "$clean_name" \
             --arg body "$clean_body" \
-            --arg url "$DOWNLOAD_URL" \
-            '{username:"D\u0027S TWEAKS", content:"A new D\u0027S TWEAKS update is live!", embeds:[{title:$name,description:($body[0:3500]),color:9699539,fields:[{name:"Download",value:$url,inline:false}],footer:{text:"D\u0027S TWEAKS \u2022 Official release"}}]}' > payload.json
+            '{username:"D\u0027S TWEAKS", content:"A new D\u0027S TWEAKS update is available in the app.", embeds:[{title:$name,description:($body[0:3500]),color:9699539,footer:{text:"D\u0027S TWEAKS \u2022 Official release"}}]}' > payload.json
           curl -sS -H "Content-Type: application/json" -d @payload.json "$WEBHOOK"
