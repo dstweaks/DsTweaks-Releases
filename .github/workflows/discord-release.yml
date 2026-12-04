@@ -1,0 +1,30 @@
+name: Announce Discord release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Discord message
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RELEASE_NAME: ${{ github.event.release.name || 'D''S TWEAKS update' }}
+          RELEASE_URL: ${{ github.event.release.html_url || 'https://github.com/dstweaks/DsTweaks-Releases/releases' }}
+          RELEASE_BODY: ${{ github.event.release.body || 'Manual test announcement.' }}
+          ASSET_URL: ${{ github.event.release.assets[0].browser_download_url || 'https://github.com/dstweaks/DsTweaks-Releases/releases' }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "DISCORD_WEBHOOK_URL secret is not set."
+            exit 1
+          fi
+          jq -n \
+            --arg name "$RELEASE_NAME" \
+            --arg url "$RELEASE_URL" \
+            --arg body "$RELEASE_BODY" \
+            --arg asset "$ASSET_URL" \
+            '{username:"D\u0027S TWEAKS", content:"New D\u0027S TWEAKS update is live!", embeds:[{title:$name,url:$url,description:($body[0:3500]),color:9699539,fields:[{name:"Download",value:$asset}],footer:{text:"D\u0027S TWEAKS"}}]}' > payload.json
+          curl -sS -H "Content-Type: application/json" -d @payload.json "$WEBHOOK"
