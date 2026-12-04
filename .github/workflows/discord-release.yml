@@ -4,6 +4,17 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      version:
+        description: Version, e.g. 1.3.9
+        required: false
+      notes:
+        description: Release notes
+        required: false
+      download_url:
+        description: Official download URL
+        required: false
+        default: https://ds-tweaks.mysellauth.com/
 
 jobs:
   notify:
@@ -12,19 +23,19 @@ jobs:
       - name: Send Discord message
         env:
           WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          RELEASE_NAME: ${{ github.event.release.name || 'D''S TWEAKS update' }}
-          RELEASE_URL: ${{ github.event.release.html_url || 'https://github.com/dstweaks/DsTweaks-Releases/releases' }}
-          RELEASE_BODY: ${{ github.event.release.body || 'Manual test announcement.' }}
-          ASSET_URL: ${{ github.event.release.assets[0].browser_download_url || 'https://github.com/dstweaks/DsTweaks-Releases/releases' }}
+          RELEASE_NAME: ${{ github.event.release.name || format('D''S TWEAKS v{0}', inputs.version) }}
+          RELEASE_BODY: ${{ github.event.release.body || inputs.notes }}
+          DOWNLOAD_URL: ${{ inputs.download_url || 'https://ds-tweaks.mysellauth.com/' }}
         run: |
           if [ -z "$WEBHOOK" ]; then
             echo "DISCORD_WEBHOOK_URL secret is not set."
             exit 1
           fi
+          clean_name=$(printf '%s' "$RELEASE_NAME" | sed -E 's#https?://(www\.)?github\.com/[^[:space:]]+##g; s#(www\.)?github\.com##g; s#GitHub##g')
+          clean_body=$(printf '%s' "$RELEASE_BODY" | sed -E 's#https?://(www\.)?github\.com/[^[:space:]]+##g; s#(www\.)?github\.com##g; s#GitHub##g')
           jq -n \
-            --arg name "$RELEASE_NAME" \
-            --arg url "$RELEASE_URL" \
-            --arg body "$RELEASE_BODY" \
-            --arg asset "$ASSET_URL" \
-            '{username:"D\u0027S TWEAKS", content:"New D\u0027S TWEAKS update is live!", embeds:[{title:$name,url:$url,description:($body[0:3500]),color:9699539,fields:[{name:"Download",value:$asset}],footer:{text:"D\u0027S TWEAKS"}}]}' > payload.json
+            --arg name "$clean_name" \
+            --arg body "$clean_body" \
+            --arg url "$DOWNLOAD_URL" \
+            '{username:"D\u0027S TWEAKS", content:"A new D\u0027S TWEAKS update is live!", embeds:[{title:$name,description:($body[0:3500]),color:9699539,fields:[{name:"Download",value:$url,inline:false}],footer:{text:"D\u0027S TWEAKS \u2022 Official release"}}]}' > payload.json
           curl -sS -H "Content-Type: application/json" -d @payload.json "$WEBHOOK"
