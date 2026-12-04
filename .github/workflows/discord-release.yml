@@ -24,5 +24,5 @@ jobs:
           fi
           jq -n \
             --arg version "$VERSION" \
-            '{username:"D\u0027S TWEAKS", content:("New update \u2014 " + $version)}' > payload.json
+            '{username:"D\u0027S TWEAKS", embeds:[{title:"New update", description:("D\u0027S TWEAKS " + $version), color:9699539, footer:{text:"D\u0027S TWEAKS \u2022 Official release"}}]}' > payload.json
           curl -sS -H "Content-Type: application/json" -d @payload.json "$WEBHOOK"
